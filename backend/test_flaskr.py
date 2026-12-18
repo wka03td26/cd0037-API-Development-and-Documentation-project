@@ -2,9 +2,9 @@ import os
 import unittest
 from unittest.mock import patch
 
-from flask import abort
+from flask import Flask, abort
 from flaskr import create_app
-from models import db, Question, Category
+from models import db, Question, Category, setup_db
 
 
 class TriviaTestCase(unittest.TestCase):
@@ -12,11 +12,9 @@ class TriviaTestCase(unittest.TestCase):
 
     def setUp(self):
         """Define test variables and initialize app."""
-        self.database_name = "trivia_test"
-        self.database_user = "postgres"
-        self.database_password = "password"
-        self.database_host = "localhost:5432"
-        self.database_path = f"postgresql://{self.database_user}:{self.database_password}@{self.database_host}/{self.database_name}"
+        self.database_path = os.environ.get("TEST_DATABASE_URL")
+        if not self.database_path:
+            self.fail("TEST_DATABASE_URL must point to a dedicated test database")
 
         # Create app with the test configuration
         self.app = create_app({
@@ -35,6 +33,22 @@ class TriviaTestCase(unittest.TestCase):
         with self.app.app_context():
             db.session.remove()
             db.drop_all()
+
+    def test_setup_db_uses_database_url_environment_variable(self):
+        database_url = "sqlite:///:memory:"
+        app = Flask(__name__)
+
+        with patch.dict(os.environ, {"DATABASE_URL": database_url}):
+            setup_db(app)
+
+        self.assertEqual(app.config["SQLALCHEMY_DATABASE_URI"], database_url)
+
+    def test_setup_db_requires_database_url(self):
+        app = Flask(__name__)
+
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "DATABASE_URL"):
+                setup_db(app)
 
     def test_cors_preflight_allows_cross_origin_json_without_credentials(self):
         origin = "https://frontend.example"

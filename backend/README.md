@@ -43,7 +43,16 @@ psql trivia < trivia.psql
 
 ### Run the Server
 
-From the `backend` directory, activate the virtual environment and set Flask to load the `flaskr` application package:
+From the `backend` directory, activate the virtual environment and set the database connection strings. Replace `<password>` with the local PostgreSQL password; do not commit real credentials:
+
+```bash
+export DATABASE_URL='postgresql://postgres:<password>@localhost:5432/trivia'
+export TEST_DATABASE_URL='postgresql://postgres:<password>@localhost:5432/trivia_test'
+```
+
+In Windows PowerShell, use `$env:DATABASE_URL = "..."` and `$env:TEST_DATABASE_URL = "..."`.
+
+Then set Flask to load the `flaskr` application package and start the server:
 
 ```bash
 export FLASK_APP=flaskr
@@ -283,8 +292,11 @@ Write at least one test for the success and at least one error behavior of each 
 To deploy the tests, run
 
 ```bash
+export TEST_DATABASE_URL='postgresql://postgres:<password>@localhost:5432/trivia_test'
 dropdb trivia_test
 createdb trivia_test
 psql trivia_test < trivia.psql
 python test_flaskr.py
 ```
+
+`TEST_DATABASE_URL` must point to a separate test database. The test teardown drops its tables.
